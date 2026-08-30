@@ -1,0 +1,17 @@
+{
+  "name": "localmarket-mvp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local supplier-to-customer marketplace MVP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "node-telegram-bot-api": "^0.66.0"
+  }
+}

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kulmiye Online Market — Supplier to Customer</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--brand:#2563eb;--brand2:#1d4ed8;--good:#16a34a;--warn:#d97706;--danger:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#0f172a;color:#fff;padding:18px 24px;position:sticky;top:0;z-index:10}.head{max-width:1180px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{font-weight:800;font-size:21px}.logo span{color:#60a5fa}.nav{display:flex;gap:8px;flex-wrap:wrap}.nav button{background:#1e293b;color:#fff;border:1px solid #334155;padding:9px 13px;border-radius:9px;cursor:pointer}.nav button.active{background:var(--brand);border-color:var(--brand)}
+main{max-width:1180px;margin:28px auto;padding:0 18px}.hero{background:linear-gradient(135deg,#172554,#2563eb);color:#fff;padding:34px;border-radius:20px;margin-bottom:22px}.hero h1{margin:0 0 8px;font-size:34px}.hero p{margin:0;color:#dbeafe}
+.search{display:flex;gap:10px;margin-top:22px}.search input{flex:1;padding:14px 16px;border:0;border-radius:12px;font-size:16px}.btn{border:0;background:var(--brand);color:#fff;padding:11px 15px;border-radius:10px;cursor:pointer;font-weight:700}.btn:hover{background:var(--brand2)}.btn.secondary{background:#e5e7eb;color:#111827}.btn.danger{background:var(--danger)}.btn.good{background:var(--good)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 14px #0f172a08}.card h3{margin:0 0 7px}.price{font-size:21px;font-weight:800}.muted{color:var(--muted);font-size:14px}.tag{display:inline-block;padding:5px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700;margin:4px 4px 8px 0}.status{font-size:12px;font-weight:800}.available{color:var(--good)}.few{color:var(--warn)}.out{color:var(--danger)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.section-title{margin:28px 0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.stat{background:#fff;border:1px solid var(--line);padding:18px;border-radius:14px}.stat b{display:block;font-size:27px;margin-top:5px}.form{display:grid;gap:12px}.form label{font-size:13px;font-weight:700}.form input,.form select,.form textarea{width:100%;padding:11px;border:1px solid #d1d5db;border-radius:9px;font:inherit}.chat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#f8fafc}.msg{padding:9px 12px;border-radius:12px;margin:7px 0;max-width:80%}.customer{background:#dbeafe}.supplier{background:#dcfce7;margin-left:auto}.hidden{display:none!important}.empty{text-align:center;padding:35px;color:var(--muted)}
+@media(max-width:700px){.statgrid{grid-template-columns:1fr 1fr}.hero h1{font-size:27px}.search{flex-direction:column}}
+
+.filebox{border:2px dashed #cbd5e1;border-radius:12px;padding:16px;background:#f8fafc}
+.license{font-size:13px;background:#f1f5f9;border-radius:9px;padding:10px;margin-top:8px;word-break:break-word}
+.review{border-left:4px solid #2563eb}
+.reason{background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:10px;color:#991b1b}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="logo">Kulmiye <span>Online Market</span></div><div class="nav">
+<button id="navCustomer" onclick="showView('customer')">Customer</button>
+<button id="navSupplier" onclick="showView('supplier')">Supplier</button>
+<button id="navAdmin" onclick="showView('admin')">Admin</button>
+</div></div></header>
+
+<main>
+<section id="customerView">
+<div class="hero">
+<h1>Find products. Ask suppliers. Buy locally.</h1>
+<p>Browse by category or search within a category, contact the supplier and visit the business.</p>
+<div class="search"><input id="searchInput" placeholder="Search within a category..." onkeydown="if(event.key==='Enter')searchProducts()"><button class="btn" onclick="searchProducts()">🔎 Search</button></div>
+</div>
+<h2 class="section-title">📂 Product Categories</h2>
+<div id="categoryGrid" class="grid"></div>
+<div class="panel" id="activeCategoryPanel"><div class="row"><div><h2 id="categoryTitle">All Products</h2><p class="muted" id="categoryDescription">Choose a category to see products.</p></div><button class="btn secondary" onclick="selectCategory('')">All Categories</button></div></div>
+<div id="productGrid" class="grid"></div>
+</section>
+
+<section id="supplierView" class="hidden">
+<div class="panel"><div class="row"><div><h2>🏪 Supplier Dashboard</h2><p class="muted">Manage products, registration status and customer inquiries.</p></div><div class="actions"><button class="btn secondary" onclick="openSupplierRegistration()">📋 Registration / License</button><button class="btn" onclick="openAddProduct()">➕ Add Product</button></div></div><div id="supplierVerificationBox"></div></div>
+<div class="statgrid"><div class="stat">Products<b id="supplierProducts">0</b></div><div class="stat">Inquiries<b id="supplierInquiries">0</b></div><div class="stat">Views<b>1,284</b></div><div class="stat">Status<b style="color:var(--good)">Verified</b></div></div>
+<h2 class="section-title">My Products</h2><div id="supplierProductGrid" class="grid"></div>
+<h2 class="section-title">Customer Inquiries</h2><div id="inquiryList"></div>
+</section>
+
+<section id="adminView" class="hidden">
+<div class="panel"><div class="row"><div><h2>🛡 Admin Dashboard</h2><p class="muted">Register suppliers, review licenses and approve or reject applications.</p></div><button class="btn" onclick="openAdminSupplierRegistration()">➕ Register Supplier</button></div></div>
+<div class="statgrid"><div class="stat">Suppliers<b>428</b></div><div class="stat">Products<b>3,842</b></div><div class="stat">Customers<b>12,540</b></div><div class="stat">Inquiries<b id="adminInquiryCount">0</b></div></div>
+<h2 class="section-title">Suppliers</h2><div id="adminSuppliers" class="grid"></div>
+<h2 class="section-title">📂 Marketplace Categories & Business Types</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Product Categories</h3>
+    <p class="muted">Admin controls the categories customers browse and suppliers select.</p>
+    <div id="adminCategories"></div>
+    <div class="actions"><button class="btn" onclick="openAddCategory()">➕ Add Product Category</button></div>
+  </div>
+  <div class="card">
+    <h3>Business Types</h3>
+    <p class="muted">Business types identify the kind of supplier/business.</p>
+    <div id="adminBusinessTypes"></div>
+    <div class="actions"><button class="btn" onclick="openAddBusinessType()">➕ Add Business Type</button></div>
+  </div>
+</div>
+<h2 class="section-title">Supplier Applications & Verification</h2><div id="adminApplications" class="grid"></div>
+<h2 class="section-title">Marketplace Products</h2><div id="adminProducts" class="grid"></div>
+</section>
+</main>
+
+<div id="modal" class="hidden" style="position:fixed;inset:0;background:#0008;z-index:30;padding:20px;overflow:auto">
+<div class="panel" style="max-width:620px;margin:60px auto" id="modalContent"></div>
+</div>
+
+<script>
+const initialProducts=[
+{id:1,name:"Samsung Galaxy A15",category:"Mobile Phones",price:8500,quantity:7,status:"available",supplier:"ABC Electronics",location:"Jijiga Main Market",description:"128GB, new, warranty available.",image:"📱"},
+{id:2,name:"iPhone 13",category:"Mobile Phones",price:42000,quantity:2,status:"few",supplier:"City Mobile",location:"Jijiga Stadium Road",description:"128GB, excellent condition.",image:"📱"},
+{id:3,name:"HP Laptop 15",category:"Computers",price:38500,quantity:4,status:"available",supplier:"Hodan Computer",location:"Jijiga Main Market",description:"Core i5 laptop for office and study.",image:"💻"},
+{id:4,name:"Office Chair",category:"Furniture",price:4200,quantity:10,status:"available",supplier:"Jijiga Furniture",location:"Kebele 06",description:"Comfortable office chair.",image:"🪑"}
+];
+let productCategories=JSON.parse(localStorage.getItem("lm_categories")||"null")||[
+ {id:1,name:"Mobile Phones",description:"Smartphones and feature phones",icon:"📱",active:true},
+ {id:2,name:"Computers",description:"Laptops, desktops and accessories",icon:"💻",active:true},
+ {id:3,name:"Clothing",description:"Men, women and children clothing",icon:"👕",active:true},
+ {id:4,name:"Furniture",description:"Home and office furniture",icon:"🪑",active:true},
+ {id:5,name:"Food",description:"Food and grocery products",icon:"🍎",active:true},
+ {id:6,name:"Automotive",description:"Vehicles, parts and accessories",icon:"🚗",active:true}
+];
+let businessTypes=JSON.parse(localStorage.getItem("lm_business_types")||"null")||[
+ {id:1,name:"Retail Shop",active:true},
+ {id:2,name:"Wholesaler",active:true},
+ {id:3,name:"Manufacturer",active:true},
+ {id:4,name:"Service Provider",active:true},
+ {id:5,name:"Distributor",active:true}
+];
+let selectedCategory="";
+let products=JSON.parse(localStorage.getItem("lm_products")||"null")||initialProducts;
+let inquiries=JSON.parse(localStorage.getItem("lm_inquiries")||"[]");
+let suppliers=JSON.parse(localStorage.getItem("lm_suppliers")||"null")||[
+{id:1,business:"ABC Electronics",category:"Electronics",location:"Jijiga Main Market",status:"approved"},
+{id:2,business:"City Mobile",category:"Electronics",location:"Jijiga Stadium Road",status:"approved"},
+{id:3,business:"Hodan Computer",category:"Computers",location:"Jijiga Main Market",status:"approved"}
+];
+function save(){localStorage.setItem("lm_products",JSON.stringify(products));localStorage.setItem("lm_inquiries",JSON.stringify(inquiries));localStorage.setItem("lm_suppliers",JSON.stringify(suppliers));localStorage.setItem("lm_categories",JSON.stringify(productCategories));localStorage.setItem("lm_business_types",JSON.stringify(businessTypes))}
+function money(n){return Number(n).toLocaleString()+" ETB"}
+function statusText(s){return s==="available"?"🟢 Available":s==="few"?"🟡 Few left":"🔴 Out of stock"}
+function showView(v){["customer","supplier","admin"].forEach(x=>document.getElementById(x+"View").classList.toggle("hidden",x!==v));["Customer","Supplier","Admin"].forEach(x=>document.getElementById("nav"+x).classList.toggle("active",x.toLowerCase()===v));if(v==="customer")renderProducts(products);if(v==="supplier")renderSupplier();if(v==="admin")renderAdmin()}
+function renderCategories(){
+ const g=document.getElementById("categoryGrid");
+ const cats=productCategories.filter(c=>c.active);
+ g.innerHTML=cats.map(c=>`<div class="card" style="cursor:pointer" onclick="selectCategory('${c.name.replace(/'/g,"\\'")}')"><div style="font-size:42px">${c.icon||"📂"}</div><h3>${c.name}</h3><p class="muted">${c.description||""}</p><span class="tag">${products.filter(p=>p.category===c.name).length} products</span></div>`).join("");
+}
+function selectCategory(category){
+ selectedCategory=category||"";
+ document.getElementById("searchInput").value="";
+ const cat=productCategories.find(c=>c.name===selectedCategory);
+ document.getElementById("categoryTitle").textContent=selectedCategory||"All Products";
+ document.getElementById("categoryDescription").textContent=cat?.description||"Browse products across Kulmiye Online Market.";
+ const list=selectedCategory?products.filter(p=>p.category===selectedCategory):products;
+ renderProducts(list);
+ window.scrollTo({top:document.getElementById("activeCategoryPanel").offsetTop-80,behavior:"smooth"});
+}
+function renderProducts(list){const g=document.getElementById("productGrid");g.innerHTML=list.length?list.map(p=>productCard(p)).join(""):'<div class="empty">No products found in this category.</div>'}
+function productCard(p){return `<div class="card"><div style="font-size:52px">${p.image||"📦"}</div><span class="tag">${p.category}</span><span class="status ${p.status}">${statusText(p.status)}</span><h3>${p.name}</h3><div class="price">${money(p.price)}</div><p class="muted">${p.description}</p><p>🏪 ${p.supplier}<br>📍 ${p.location}</p><div class="actions"><button class="btn" onclick="viewProduct(${p.id})">View Product</button><button class="btn secondary" onclick="viewLocation(${p.id})">📍 Location</button></div></div>`}
+function searchProducts(){const q=document.getElementById("searchInput").value.toLowerCase().trim();const base=selectedCategory?products.filter(p=>p.category===selectedCategory):products;renderProducts(base.filter(p=>`${p.name} ${p.category} ${p.description} ${p.supplier}`.toLowerCase().includes(q)));}
+function openModal(html){document.getElementById("modalContent").innerHTML=html;document.getElementById("modal").classList.remove("hidden")}
+function closeModal(){document.getElementById("modal").classList.add("hidden")}
+document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()})
+function viewProduct(id){const p=products.find(x=>x.id===id);openModal(`<div class="row"><h2>${p.image||"📦"} ${p.name}</h2><button class="btn secondary" onclick="closeModal()">✕</button></div><span class="tag">${p.category}</span><span class="status ${p.status}">${statusText(p.status)}</span><h2>${money(p.price)}</h2><p>${p.description}</p><p>🏪 <b>${p.supplier}</b><br>📍 ${p.location}<br>🕐 Price updated recently</p><div class="actions"><button class="btn" onclick="startInquiry(${p.id})">💬 Ask Supplier</button><button class="btn secondary" onclick="viewLocation(${p.id})">📍 View Location</button></div>`)}
+function viewLocation(id){const p=products.find(x=>x.id===id);openModal(`<h2>📍 Supplier Location</h2><h3>${p.supplier}</h3><p>${p.location}</p><div style="height:210px;border-radius:14px;background:linear-gradient(135deg,#dbeafe,#dcfce7);display:grid;place-items:center;font-size:45px">📍</div><p class="muted">Demo map. In production this button will open the supplier's GPS/map location.</p><button class="btn" onclick="closeModal()">Done</button>`)}
+function startInquiry(id){const p=products.find(x=>x.id===id);openModal(`<h2>💬 Ask ${p.supplier}</h2><p>Product: <b>${p.name}</b> · ${money(p.price)}</p><textarea id="inqText" rows="4" placeholder="Example: Is this available? Can I visit today?"></textarea><div class="actions"><button class="btn" onclick="submitInquiry(${p.id})">Send Inquiry</button><button class="btn secondary" onclick="closeModal()">Cancel</button></div>`)}
+function submitInquiry(id){const p=products.find(x=>x.id===id), text=document.getElementById("inqText").value.trim();if(!text)return alert("Please write a message.");inquiries.push({id:"INQ-"+Date.now().toString().slice(-6),productId:id,product:p.name,supplier:p.supplier,customer:"Demo Customer",message:text,status:"open",messages:[{from:"customer",text}],created:new Date().toISOString()});save();openModal(`<h2>✅ Inquiry sent</h2><p>Your message was sent to <b>${p.supplier}</b>.</p><p class="muted">In the real Telegram bot, the supplier receives a notification and can reply directly.</p><button class="btn" onclick="closeModal();showView('supplier')">Open Supplier Demo</button>`)}
+function renderSupplier(){
+ const own=products.filter(p=>p.supplier==="ABC Electronics");
+ const supplier=suppliers.find(s=>s.business==="ABC Electronics")||suppliers[0];
+ document.getElementById("supplierProducts").textContent=own.length;
+ document.getElementById("supplierInquiries").textContent=inquiries.length;
+ let box="";
+ if(supplier){
+   if(supplier.status==="pending") box=`<div class="panel review"><b>⏳ Verification pending</b><p class="muted">Your business license is being reviewed by an administrator. You cannot publish products until approval.</p><div class="license">📄 ${supplier.licenseName||"License submitted"}</div></div>`;
+   if(supplier.status==="rejected") box=`<div class="reason"><b>❌ Registration rejected</b><p>${supplier.rejectionReason||"No reason provided."}</p><div class="license">📄 ${supplier.licenseName||"License submitted"}</div><button class="btn" style="margin-top:10px" onclick="openSupplierRegistration()">Resubmit Application</button></div>`;
+   if(supplier.status==="approved") box=`<div class="panel" style="border-left:4px solid var(--good)"><b>✅ Supplier verified</b><p class="muted">Your business license has been approved. You can publish and manage products.</p><div class="license">📄 ${supplier.licenseName||"License verified"}</div></div>`;
+ }
+ document.getElementById("supplierVerificationBox").innerHTML=box;
+ document.getElementById("supplierProductGrid").innerHTML=own.map(p=>`<div class="card"><h3>${p.image||"📦"} ${p.name}</h3><div class="price">${money(p.price)}</div><p>${statusText(p.status)} · ${p.quantity} units</p><p class="muted">${p.description}</p><div class="actions"><button class="btn secondary" onclick="editProduct(${p.id})">✏️ Edit</button><button class="btn danger" onclick="toggleProduct(${p.id})">${p.status==="out"?"Activate":"Deactivate"}</button></div></div>`).join("")||'<div class="empty">No products yet.</div>';
+ document.getElementById("inquiryList").innerHTML=inquiries.length?inquiries.slice().reverse().map(renderInquiry).join(""):'<div class="panel empty">No customer inquiries yet. Search a product as Customer and send an inquiry.</div>';
+}
+function renderInquiry(i){return `<div class="panel"><div class="row"><div><b>🔔 ${i.id}</b><div>${i.product} · ${i.supplier}</div></div><span class="tag">${i.status}</span></div><div class="chat"><div class="msg customer"><b>Customer</b><br>${i.message}</div>${(i.messages||[]).filter(m=>m.from==="supplier").map(m=>`<div class="msg supplier"><b>Supplier</b><br>${m.text}</div>`).join("")}</div>${i.status!=="replied"?`<div class="actions"><button class="btn good" onclick="replyInquiry('${i.id}')">💬 Reply</button></div>`:`<p class="status available">✓ Replied to customer</p>`}</div>`}
+function replyInquiry(id){const i=inquiries.find(x=>x.id===id);openModal(`<h2>💬 Reply to ${i.id}</h2><p>${i.message}</p><textarea id="replyText" rows="4" placeholder="Type supplier response..."></textarea><div class="actions"><button class="btn good" onclick="sendReply('${id}')">Send Reply</button><button class="btn secondary" onclick="closeModal()">Cancel</button></div>`)}
+function sendReply(id){const text=document.getElementById("replyText").value.trim();if(!text)return alert("Please enter a reply.");const i=inquiries.find(x=>x.id===id);i.messages.push({from:"supplier",text});i.status="replied";save();closeModal();renderSupplier();alert("Reply sent. In the real Telegram bot, the customer receives it automatically.")}
+function openAddProduct(){openModal(`<h2>➕ Add Product</h2><div class="form"><label>Product name<input id="pn"></label><label>Category<select id="pc">${productCategories.filter(x=>x.active).map(x=>`<option>${x.name}</option>`).join("")}</select></label><label>Price (ETB)<input id="pp" type="number"></label><label>Quantity<input id="pq" type="number" value="1"></label><label>Description<textarea id="pd"></textarea></label><label>Icon/emoji<input id="pi" value="📦"></label><button class="btn" onclick="createProduct()">Publish Product</button></div>`)}
+function createProduct(){const currentSupplier=suppliers.find(s=>s.business==="ABC Electronics");if(!currentSupplier||currentSupplier.status!=="approved")return alert("Your supplier account is not approved. Please submit a valid business license and wait for admin approval.");const p={id:Date.now(),name:pn.value.trim(),category:pc.value,price:Number(pp.value),quantity:Number(pq.value),status:Number(pq.value)>2?"available":"few",supplier:"ABC Electronics",location:"Jijiga Main Market",description:pd.value.trim()||"Local supplier product.",image:pi.value||"📦"};if(!p.name||!p.price)return alert("Name and price are required.");products.push(p);save();closeModal();renderSupplier();alert("Product published.");}
+function editProduct(id){const p=products.find(x=>x.id===id);openModal(`<h2>✏️ Edit Product</h2><div class="form"><label>Name<input id="en" value="${p.name}"></label><label>Price<input id="ep" type="number" value="${p.price}"></label><label>Quantity<input id="eq" type="number" value="${p.quantity}"></label><label>Description<textarea id="ed">${p.description}</textarea></label><button class="btn" onclick="saveEdit(${id})">Save Changes</button></div>`)}
+function saveEdit(id){const p=products.find(x=>x.id===id);p.name=en.value;p.price=Number(ep.value);p.quantity=Number(eq.value);p.status=p.quantity<=0?"out":p.quantity<=2?"few":"available";p.description=ed.value;save();closeModal();renderSupplier()}
+function toggleProduct(id){const p=products.find(x=>x.id===id);p.status=p.status==="out"?"available":"out";save();renderSupplier()}
+function renderAdmin(){
+ document.getElementById("adminInquiryCount").textContent=inquiries.length;
+ document.getElementById("adminCategories").innerHTML=productCategories.map(c=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${c.icon||"📂"} <b>${c.name}</b></span><button class="btn ${c.active?"danger":"good"}" onclick="toggleCategory(${c.id})">${c.active?"Disable":"Enable"}</button></div>`).join("");
+ document.getElementById("adminBusinessTypes").innerHTML=businessTypes.map(b=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>🏪 <b>${b.name}</b></span><button class="btn ${b.active?"danger":"good"}" onclick="toggleBusinessType(${b.id})">${b.active?"Disable":"Enable"}</button></div>`).join("");
+ document.getElementById("adminSuppliers").innerHTML=suppliers.map(s=>`<div class="card"><h3>🏪 ${s.business}</h3><p>${s.businessType||"—"} · ${s.category||"—"}</p><p>📍 ${s.location||"—"}</p><span class="tag">${s.status}</span><p class="muted">Registered by: ${s.registeredBy||"supplier"}</p>${s.licenseName?`<div class="license">📄 License: ${s.licenseName}</div>`:""}${s.status==="rejected"?`<div class="reason" style="margin-top:10px"><b>Reason:</b> ${s.rejectionReason}</div>`:""}</div>`).join("");
+ const apps=suppliers.filter(s=>s.status==="pending"||s.status==="rejected");
+ document.getElementById("adminApplications").innerHTML=apps.length?apps.map(s=>`<div class="card review"><h3>📋 ${s.business}</h3><p><b>Business type:</b> ${s.businessType||"—"}</p><p><b>Main product category:</b> ${s.category||"—"}</p><p><b>Location:</b> ${s.location||"—"}</p><p><b>Phone:</b> ${s.phone||"—"}</p><p><b>Application source:</b> ${s.registeredBy==="admin"?"Admin registration":"Supplier self-registration"}</p><div class="license">📄 <b>Business License:</b> ${s.licenseName||"No file name"}</div>${s.status==="rejected"?`<div class="reason" style="margin-top:10px"><b>Previous rejection:</b> ${s.rejectionReason||"—"}</div>`:""}<div class="actions">${s.status==="pending"||s.status==="rejected"?`<button class="btn good" onclick="approveSupplier(${s.id})">✅ Approve</button><button class="btn danger" onclick="rejectSupplier(${s.id})">❌ Reject with Reason</button>`:""}</div></div>`).join(""):'<div class="panel empty">No pending/rejected applications.</div>';
+ document.getElementById("adminProducts").innerHTML=products.map(p=>`<div class="card"><h3>${p.image||"📦"} ${p.name}</h3><p>${p.supplier}</p><p>${money(p.price)} · ${statusText(p.status)}</p><button class="btn secondary" onclick="toggleProduct(${p.id})">Toggle Availability</button></div>`).join("");
+}
+function openAddCategory(){
+ openModal(`<h2>➕ Add Product Category</h2><div class="form">
+ <label>Category name<input id="newCatName" placeholder="Example: Cosmetics"></label>
+ <label>Description<textarea id="newCatDesc" placeholder="What products belong here?"></textarea></label>
+ <label>Icon / emoji<input id="newCatIcon" value="📂"></label>
+ <button class="btn" onclick="addCategory()">Add Category</button></div>`);
+}
+function addCategory(){
+ const name=document.getElementById("newCatName").value.trim(),description=document.getElementById("newCatDesc").value.trim(),icon=document.getElementById("newCatIcon").value.trim()||"📂";
+ if(!name)return alert("Category name is required.");
+ if(productCategories.some(c=>c.name.toLowerCase()===name.toLowerCase()))return alert("That category already exists.");
+ productCategories.push({id:Date.now(),name,description,icon,active:true});save();closeModal();renderCategories();renderAdmin();alert("Product category added.");
+}
+function openAddBusinessType(){
+ openModal(`<h2>➕ Add Business Type</h2><div class="form">
+ <label>Business type name<input id="newBizName" placeholder="Example: Pharmacy"></label>
+ <button class="btn" onclick="addBusinessType()">Add Business Type</button></div>`);
+}
+function addBusinessType(){
+ const name=document.getElementById("newBizName").value.trim();
+ if(!name)return alert("Business type name is required.");
+ if(businessTypes.some(b=>b.name.toLowerCase()===name.toLowerCase()))return alert("That business type already exists.");
+ businessTypes.push({id:Date.now(),name,active:true});save();closeModal();renderAdmin();alert("Business type added.");
+}
+function toggleCategory(id){
+ const c=productCategories.find(x=>x.id===id); if(!c)return;
+ c.active=!c.active;save();renderCategories();renderAdmin();
+}
+function toggleBusinessType(id){
+ const b=businessTypes.find(x=>x.id===id); if(!b)return;
+ b.active=!b.active;save();renderAdmin();
+}
+function approveSupplier(id){
+ const s=suppliers.find(x=>x.id===id); if(!s)return;
+ s.status="approved";s.rejectionReason=null;save();renderAdmin();alert(`${s.business} approved successfully.`);
+}
+function rejectSupplier(id){
+ const s=suppliers.find(x=>x.id===id); if(!s)return;
+ openModal(`<h2>❌ Reject Supplier</h2><p>You are rejecting <b>${s.business}</b>.</p><div class="form"><label>Reason for rejection<textarea id="rejectReason" rows="5" placeholder="Example: Business license is expired or unreadable."></textarea></label><button class="btn danger" onclick="confirmReject(${id})">Reject Application</button></div>`);
+}
+function confirmReject(id){
+ const reason=document.getElementById("rejectReason").value.trim();
+ if(!reason)return alert("A rejection reason is required.");
+ const s=suppliers.find(x=>x.id===id);s.status="rejected";s.rejectionReason=reason;save();closeModal();renderAdmin();alert("Application rejected with reason.");
+}
+function licenseFileHTML(id){
+ const f=document.getElementById(id).files[0];
+ if(!f)return {name:"",data:null};
+ if(f.size>5*1024*1024){alert("License file must be 5 MB or smaller.");return null}
+ return {name:f.name,data:null};
+}
+function openSupplierRegistration(){
+ const s=suppliers.find(x=>x.business==="ABC Electronics")||{};
+ openModal(`<h2>📋 Supplier Registration</h2><p class="muted">Submit or resubmit your business registration and license for admin verification.</p><div class="form">
+ <label>Business name<input id="srBusiness" value="${s.business||""}" placeholder="Example: ABC Electronics"></label>
+ <label>Phone number<input id="srPhone" value="${s.phone||""}" placeholder="09XXXXXXXX"></label>
+ <label>Business type<select id="srBusinessType">${businessTypes.filter(x=>x.active).map(x=>`<option>${x.name}</option>`).join("")}</select></label>
+ <label>Main product category<select id="srCategory">${productCategories.filter(x=>x.active).map(x=>`<option>${x.name}</option>`).join("")}</select></label>
+ <label>Business location<input id="srLocation" value="${s.location||"Jijiga Main Market"}"></label>
+ <label>Business description<textarea id="srDescription" placeholder="Describe your business">${s.description||""}</textarea></label>
+ <label>Business License <input id="srLicense" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>
+ <div class="filebox">Accepted: PDF, JPG, JPEG, PNG · Maximum 5 MB<br><span class="muted">The production version will securely store the uploaded document.</span></div>
+ <button class="btn" onclick="submitSupplierRegistration()">📤 Submit for Verification</button></div>`);
+}
+function submitSupplierRegistration(){
+ const business=document.getElementById("srBusiness").value.trim(), phone=document.getElementById("srPhone").value.trim(), businessType=document.getElementById("srBusinessType").value, category=document.getElementById("srCategory").value, location=document.getElementById("srLocation").value.trim(), description=document.getElementById("srDescription").value.trim();
+ const f=document.getElementById("srLicense").files[0];
+ if(!business||!phone||!location)return alert("Business name, phone and location are required.");
+ if(!f)return alert("Please upload your business license.");
+ if(f.size>5*1024*1024)return alert("License file must be 5 MB or smaller.");
+ let s=suppliers.find(x=>x.business==="ABC Electronics");
+ if(!s){s={id:Date.now()};suppliers.push(s)}
+ Object.assign(s,{business,phone,businessType,category,location,description,licenseName:f.name,status:"pending",rejectionReason:null,registeredBy:"supplier"});
+ save();closeModal();renderSupplier();alert("Registration submitted. Admin must approve your license before you can publish products.");
+}
+function openAdminSupplierRegistration(){
+ openModal(`<h2>➕ Admin Register Supplier</h2><p class="muted">Admin-created suppliers are approved immediately after the license is recorded.</p><div class="form">
+ <label>Business name<input id="arBusiness" placeholder="Example: New Supplier PLC"></label>
+ <label>Phone number<input id="arPhone" placeholder="09XXXXXXXX"></label>
+ <label>Business type<select id="arBusinessType">${businessTypes.filter(x=>x.active).map(x=>`<option>${x.name}</option>`).join("")}</select></label>
+ <label>Main product category<select id="arCategory">${productCategories.filter(x=>x.active).map(x=>`<option>${x.name}</option>`).join("")}</select></label>
+ <label>Business location<input id="arLocation" placeholder="Jijiga Main Market"></label>
+ <label>Business description<textarea id="arDescription"></textarea></label>
+ <label>Business License <input id="arLicense" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>
+ <div class="filebox">Accepted: PDF, JPG, JPEG, PNG · Maximum 5 MB</div>
+ <button class="btn good" onclick="submitAdminSupplier()">✅ Register & Approve</button></div>`);
+}
+function submitAdminSupplier(){
+ const business=document.getElementById("arBusiness").value.trim(),phone=document.getElementById("arPhone").value.trim(),businessType=document.getElementById("arBusinessType").value,category=document.getElementById("arCategory").value,location=document.getElementById("arLocation").value.trim(),description=document.getElementById("arDescription").value.trim(),f=document.getElementById("arLicense").files[0];
+ if(!business||!phone||!location||!f)return alert("Business name, phone, location and license are required.");
+ if(f.size>5*1024*1024)return alert("License file must be 5 MB or smaller.");
+ suppliers.push({id:Date.now(),business,phone,businessType,category,location,description,licenseName:f.name,licenseData:null,status:"approved",rejectionReason:null,registeredBy:"admin"});
+ save();closeModal();renderAdmin();alert("Supplier registered and approved.");
+}
+renderCategories();renderProducts(products);showView("customer");
+</script>
+</body>
+</html>
