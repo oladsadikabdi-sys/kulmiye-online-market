@@ -94,7 +94,8 @@ app.listen(PORT, () => {
   // Start the Telegram bot in the same process, sharing the same data store,
   // as long as a token has been provided via environment variable.
   if (process.env.TELEGRAM_BOT_TOKEN) {
-    require("./bot");
+    const createBot = require("./bot");
+    createBot(app);
   } else {
     console.log("TELEGRAM_BOT_TOKEN not set — Telegram bot disabled. Set it in your environment to enable it.");
   }
