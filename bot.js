@@ -1,19 +1,57 @@
 // Telegram bot for Kulmiye Online Market.
-// Runs in long-polling mode (no public webhook URL required) and shares
-// the same in-memory data store as the REST API (see data.js).
+// Shares the same in-memory data store as the REST API (see data.js).
+//
+// Two run modes:
+//  - Webhook mode (used automatically on Render): Telegram pushes updates
+//    to a URL we register, so there's never more than one listener fighting
+//    over updates. This avoids the "409 Conflict: terminated by other
+//    getUpdates request" error that long-polling can hit when a host
+//    restarts/redeploys and briefly runs two instances.
+//  - Long-polling mode (used automatically for local development, i.e. when
+//    no public URL is known): simpler to run with `npm start` on your laptop.
 //
 // Required env var: TELEGRAM_BOT_TOKEN
-// Optional env var: ADMIN_CHAT_ID  (numeric Telegram chat id to receive
-//                    notifications about new inquiries and supplier
-//                    applications)
+// Optional env var: ADMIN_CHAT_ID   (numeric Telegram chat id for admin notifications)
+// Auto-detected:     RENDER_EXTERNAL_URL (Render sets this automatically for web services)
+//                     or PUBLIC_URL as a manual override for other hosts.
 
 const TelegramBot = require("node-telegram-bot-api");
 const db = require("./data");
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID || null;
+const PUBLIC_URL = (process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || "").replace(/\/$/, "");
 
-const bot = new TelegramBot(TOKEN, { polling: true });
+// A transient Telegram API hiccup shouldn't crash the whole server.
+process.on("unhandledRejection", (err) => {
+  console.error("Unhandled rejection (ignored):", err && err.message ? err.message : err);
+});
+
+// createBot(app) wires the bot into the given Express app (needed for
+// webhook mode) and returns the bot instance. `app` may be omitted when
+// falling back to polling.
+module.exports = function createBot(app) {
+  let bot;
+
+  if (PUBLIC_URL && app) {
+    // ---- Webhook mode ----
+    bot = new TelegramBot(TOKEN); // no polling
+    const webhookPath = `/telegram-webhook/${TOKEN}`;
+    const webhookUrl = `${PUBLIC_URL}${webhookPath}`;
+
+    app.post(webhookPath, (req, res) => {
+      bot.processUpdate(req.body);
+      res.sendStatus(200);
+    });
+
+    bot.setWebHook(webhookUrl)
+      .then(() => console.log(`Telegram bot running in webhook mode: ${webhookUrl}`))
+      .catch(err => console.error("Failed to set Telegram webhook:", err.message));
+  } else {
+    // ---- Long-polling mode (local development fallback) ----
+    bot = new TelegramBot(TOKEN, { polling: true });
+    console.log("Telegram bot running in long-polling mode (no public URL detected).");
+  }
 
 // Per-chat conversation state, e.g. { step: "awaiting_inquiry_text", productId: 3 }
 const sessions = new Map();
@@ -82,7 +120,7 @@ bot.setMyCommands([
   { command: "categories", description: "Browse product categories" },
   { command: "search", description: "Search products, e.g. /search laptop" },
   { command: "help", description: "How to use this bot" },
-]);
+]).catch(err => console.error("Failed to set bot commands:", err.message));
 
 bot.onText(/^\/start\b/, (msg) => {
   sessions.delete(msg.chat.id);
@@ -268,10 +306,11 @@ db.onSupplierApplication((s) => {
 });
 
 bot.on("polling_error", (err) => console.error("Telegram polling error:", err.message));
+bot.on("webhook_error", (err) => console.error("Telegram webhook error:", err.message));
 
-console.log("Telegram bot started (long polling).");
 if (!ADMIN_CHAT_ID) {
   console.log("ADMIN_CHAT_ID not set — admin notifications disabled.");
 }
 
-module.exports = bot;
+  return bot;
+};
